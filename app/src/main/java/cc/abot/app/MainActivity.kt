@@ -99,8 +99,6 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = abotClient
         web.webChromeClient = abotChrome
         web.setDownloadListener(downloadListener)
-
-        web.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
     }
 
     private val abotClient = object : WebViewClient() {
