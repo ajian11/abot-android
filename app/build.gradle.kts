@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -25,7 +27,7 @@ android {
         val localProps = rootProject.file("app/keystore.properties")
         fun signingValue(envKey: String, propKey: String): String? =
             System.getenv(envKey) ?: if (localProps.exists()) {
-                java.util.Properties().apply { localProps.inputStream().use { load(it) } }.getProperty(propKey)
+                Properties().apply { localProps.inputStream().use { load(it) } }.getProperty(propKey)
             } else null
         val ksPath = signingValue("ABOT_KEYSTORE_FILE", "storeFile")
         if (ksPath != null && file(ksPath).exists()) {
