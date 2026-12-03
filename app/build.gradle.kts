@@ -11,8 +11,8 @@ android {
         applicationId = "cc.abot.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 22
+        versionName = "0.2.2"
     }
 
     buildFeatures {
