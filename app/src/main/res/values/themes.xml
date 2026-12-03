@@ -4,8 +4,8 @@
         <item name="colorPrimary">@color/abot_primary</item>
         <item name="colorPrimaryDark">@color/abot_primary_dark</item>
         <item name="android:windowBackground">@color/abot_background</item>
-        <item name="android:statusBarColor">@color/abot_primary</item>
-        <item name="android:navigationBarColor">@color/abot_primary</item>
+        <item name="android:statusBarColor">@color/abot_dark</item>
+        <item name="android:navigationBarColor">@color/abot_dark</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 

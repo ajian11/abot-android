@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动页背景：蓝色底 + 居中 Logo -->
+<!-- 启动页背景：黑底 + 居中金色 ASCII "A"，与 abot.cc 站点风格一致 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/abot_primary" />
+    <item android:drawable="@color/abot_dark" />
     <item
         android:drawable="@drawable/ic_launcher_foreground"
         android:gravity="center"
-        android:width="120dp"
-        android:height="120dp" />
+        android:width="160dp"
+        android:height="160dp" />
 </layer-list>

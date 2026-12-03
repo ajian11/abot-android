@@ -50,13 +50,19 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 状态栏使用品牌色，内容不延伸到状态栏下方（避免遮挡网页顶部导航）
-        window.statusBarColor = ContextCompat.getColor(this, R.color.abot_primary)
-        window.navigationBarColor = ContextCompat.getColor(this, R.color.abot_background)
+        // 深色状态栏，与 abot.cc 黑底风格一致；内容不延伸到状态栏下方（避免遮挡网页顶部导航）
+        window.statusBarColor = ContextCompat.getColor(this, R.color.abot_dark)
+        window.navigationBarColor = ContextCompat.getColor(this, R.color.abot_dark)
 
         web = WebView(this)
+        web.setBackgroundColor(0xFF0A0A0A.toInt()) // 加载期间不闪白屏，与深色站点一致
         refresh = SwipeRefreshLayout(this).apply {
             setOnRefreshListener { web.reload() }
+            // 下拉刷新指示器：金色 + 绿色，呼应站点配色
+            setColorSchemeColors(
+                ContextCompat.getColor(this@MainActivity, R.color.abot_gold),
+                ContextCompat.getColor(this@MainActivity, R.color.abot_green),
+            )
         }
         refresh.addView(
             web, FrameLayout.LayoutParams(
@@ -219,20 +225,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showOfflinePage() {
+        // 与 abot.cc 站点风格一致：黑底、金色标题、等宽字体、ASCII 提示
         val html = """
             <!doctype html><html lang="zh"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta name="theme-color" content="#0A0A0A">
             <style>
-              body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f7f8fa;color:#1f2329;
-                   display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}
-              .box{padding:0 32px}h2{font-size:20px;margin:16px 0 8px}
-              p{color:#8a9099;font-size:14px;margin:0 0 24px;line-height:1.6}
-              button{background:#2563eb;color:#fff;border:0;border-radius:24px;padding:12px 32px;font-size:15px}
+              body{margin:0;background:#0A0A0A;color:#C9A24D;height:100vh;display:flex;align-items:center;justify-content:center;
+                   font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace}
+              .box{padding:0 32px;text-align:center}
+              pre{font-size:13px;line-height:1.2;color:#C9A24D;margin:0 0 28px;white-space:pre}
+              h2{font-size:17px;font-weight:500;margin:0 0 10px;letter-spacing:1px}
+              p{color:#8A8F98;font-size:13px;margin:0 0 32px}
+              button{background:transparent;color:#C9A24D;border:1px solid #C9A24D;padding:12px 36px;
+                     font-family:inherit;font-size:14px;letter-spacing:2px}
+              button:active{background:#C9A24D;color:#0A0A0A}
             </style></head><body><div class="box">
-              <div style="font-size:56px">⚠️</div>
-              <h2>网络连接失败</h2>
-              <p>请检查网络设置后重试</p>
-              <button onclick="location.reload()">重新加载</button>
+              <pre> /\
+/  \
+/ /\ \
+/_/__\_\</pre>
+              <h2>connection lost</h2>
+              <p>网络连接失败，请检查后重试</p>
+              <button onclick="location.reload()">[ retry ]</button>
             </div></body></html>
         """.trimIndent()
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
