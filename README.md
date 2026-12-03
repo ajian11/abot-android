@@ -16,6 +16,35 @@
 - 支持 Deep Link：`https://abot.cc/...` 可从外部直接唤起 App
 - JS Bridge：网页可通过 `window.ABot.getAppVersion()`、`window.ABot.openExternal(url)` 调用原生能力
 
+## 下载安装
+
+**唯一官方下载渠道：本仓库的 [Releases](https://github.com/ajian11/abot-android/releases) 页面。** 其他任何渠道提供的安装包均为非官方，请勿安装。
+
+每个版本附带两个文件：
+
+| 文件 | 说明 |
+|---|---|
+| `ABot-v0.2.2.apk` | 正式签名安装包，Android 7.0+ |
+| `ABot-v0.2.2.apk.sha256` | 文件 SHA-256 校验值 |
+
+### 校验安装包未被篡改
+
+```bash
+# 1) 计算哈希，与 Release 页公布的 .sha256 内容一致
+sha256sum ABot-v0.2.2.apk
+
+# 2) 核对签名证书指纹（需 Android SDK build-tools），应与下面的官方指纹一致
+apksigner verify --print-certs ABot-v0.2.2.apk
+```
+
+官方签名证书 SHA-256 指纹：
+
+```
+60:DA:FB:1C:51:02:66:AC:0C:F1:90:29:11:13:FC:BE:D0:96:2F:9C:93:9A:22:5D:19:74:CB:0C:7C:83:F5:23
+```
+
+安装时若系统提示「签名不一致」或「应用未安装」，说明文件损坏或不是官方包，请回到 Releases 重新下载。
+
 ## 本机环境要求（仅方式二 / 三需要）
 
 - Android Studio（Hedgehog 或更新版本）
@@ -28,13 +57,17 @@
 
 工程已内置 `.github/workflows/build-apk.yml`，步骤：
 
-1. 注册 / 登录 [GitHub](https://github.com)，新建一个 **Private** 仓库（如 `abot-android`）
+1. 注册 / 登录 [GitHub](https://github.com)，新建一个仓库（如 `abot-android`，公开发行可设为 Public）
 2. 把本目录所有文件（含 `.github` 隐藏目录）上传到仓库并提交到 `main` 分支
-3. 打开仓库的 **Actions** 标签页，会自动运行「Build APK」工作流（约 3–8 分钟）
-4. 运行结束后，在该次运行页面底部 **Artifacts** 点击 **ABot-debug** 下载 ZIP，解压得到 `app-debug.apk`
-5. 把 APK 传到手机安装即可（需允许「安装未知来源应用」）
+3. 按下文「配置签名」把签名密钥存入仓库 **Settings → Secrets and variables → Actions**
+4. 推送到 `main` 后 Actions 自动运行「Build APK」（约 3–8 分钟），在该次运行页面底部 **Artifacts** 下载 **ABot-release**，解压得到 `ABot-v<版本号>.apk` 与 `.sha256`
+5. **发布新版本**：打一个 `v` 开头的标签（如 `v0.2.3`）并推送，Actions 会自动编译并创建 GitHub Release、附上 APK 与校验文件
 
-以后修改代码只需 push，APK 会自动重新编译。也可在 Actions 页点击 **Run workflow** 手动触发。
+```bash
+git tag -a v0.2.3 -m "ABot v0.2.3" && git push origin v0.2.3
+```
+
+注意 Actions 产物需登录 GitHub 才能下载且 90 天后过期，**对外分发请始终使用 Releases 页面的链接**。也可在 Actions 页点击 **Run workflow** 手动触发。
 
 ### 方式二：本机 Android Studio
 
@@ -50,32 +83,44 @@ gradle wrapper          # 生成 gradlew（仅需一次）
 ./gradlew assembleRelease   # 发布包（需配置签名）
 ```
 
-## 配置签名（发布到应用商店必填）
+## 配置签名（公开发布必填）
+
+签名密钥是 App 的「身份证」：**丢失后无法再给已安装用户推更新，且绝不能提交到仓库或公开发送。** 请离线备份。
+
+### 1. 生成密钥库（只需一次）
 
 ```bash
-keytool -genkey -v -keystore abot.keystore -alias abot -keyalg RSA -keysize 2048 -validity 10000
+keytool -genkeypair -keystore abot-release.jks -storetype PKCS12 -alias abot \
+  -keyalg RSA -keysize 2048 -validity 10950
 ```
 
-然后在 `app/build.gradle.kts` 的 `android {}` 中加入：
+### 2a. 云端编译：存入 GitHub Secrets
 
-```kotlin
-signingConfigs {
-    create("release") {
-        storeFile = file("../abot.keystore")
-        storePassword = "你的密码"
-        keyAlias = "abot"
-        keyPassword = "你的密码"
-    }
-}
-buildTypes {
-    release {
-        signingConfig = signingConfigs.getByName("release")
-        ...
-    }
-}
+仓库 **Settings → Secrets and variables → Actions → New repository secret**，添加 4 个：
+
+| Secret 名称 | 值 |
+|---|---|
+| `ABOT_KEYSTORE_BASE64` | 密钥库文件的 Base64：`base64 -w0 abot-release.jks` |
+| `ABOT_KEYSTORE_PASSWORD` | 密钥库密码 |
+| `ABOT_KEY_ALIAS` | 别名（如 `abot`） |
+| `ABOT_KEY_PASSWORD` | 密钥密码 |
+
+### 2b. 本机编译：`app/keystore.properties`（已在 .gitignore 中）
+
+```properties
+storeFile=../abot-release.jks
+storePassword=密钥库密码
+keyAlias=abot
+keyPassword=密钥密码
 ```
 
-> 请勿将 keystore 与密码提交到公开仓库。
+`app/build.gradle.kts` 会自动读取以上两种配置之一，产出 `app/build/outputs/apk/release/app-release.apk`。
+
+### 3. 查看证书指纹（公布给用户核对用）
+
+```bash
+keytool -list -v -keystore abot-release.jks | grep SHA256
+```
 
 ## 上架注意
 
