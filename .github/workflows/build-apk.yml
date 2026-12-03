@@ -70,6 +70,8 @@ jobs:
           path: |
             ABot-v*.apk
             ABot-v*.apk.sha256
+            ABot-latest.apk
+            ABot-latest.apk.sha256
           retention-days: 90
 
       - name: 发布到 GitHub Release（仅 tag 触发）
@@ -79,4 +81,6 @@ jobs:
           files: |
             ABot-v*.apk
             ABot-v*.apk.sha256
+            ABot-latest.apk
+            ABot-latest.apk.sha256
           generate_release_notes: true
