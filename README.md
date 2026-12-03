@@ -6,7 +6,8 @@
 
 - WebView 加载 abot.cc，支持 JavaScript / localStorage / Cookie（第三方 Cookie 已放行）
 - 系统返回键：网页内后退，退无可退才退出
-- 下拉刷新（SwipeRefreshLayout）
+- 下拉刷新（SwipeRefreshLayout）：主界面下拉只重拉数据、不整页重载（页面提供 `window.__ABOT_PULL_REFRESH__` 时调用它，否则回退 `reload()`）；需拉过 88dp 才触发；面板滚动中（网页调 `ABot.setPullEnabled(false)`）、播客播放中不触发
+- JS Bridge：网页可通过 `window.ABot.getAppVersion()`、`window.ABot.openExternal(url)`、`window.ABot.setPullEnabled(bool)`、`window.ABot.setAudioPlaying(bool)` 调用原生能力
 - 文件下载：调用系统 DownloadManager，保存到「下载」目录
 - 文件上传：支持 `<input type="file">`（相册 / 文件选择器）
 - 站外链接自动用系统浏览器打开；`tel:` / `mailto:` 等交给系统
@@ -14,7 +15,6 @@
 - 沉浸式状态栏 + 启动屏（品牌蓝底 Logo）
 - 自适应图标（Android 8+）+ 各分辨率传统图标
 - 支持 Deep Link：`https://abot.cc/...` 可从外部直接唤起 App
-- JS Bridge：网页可通过 `window.ABot.getAppVersion()`、`window.ABot.openExternal(url)` 调用原生能力
 
 ## 下载安装
 
@@ -24,17 +24,17 @@
 
 | 文件 | 说明 |
 |---|---|
-| `ABot-v0.2.2.apk` | 正式签名安装包，Android 7.0+ |
-| `ABot-v0.2.2.apk.sha256` | 文件 SHA-256 校验值 |
+| `ABot-v0.2.3.apk` | 正式签名安装包，Android 7.0+ |
+| `ABot-v0.2.3.apk.sha256` | 文件 SHA-256 校验值 |
 
 ### 校验安装包未被篡改
 
 ```bash
 # 1) 计算哈希，与 Release 页公布的 .sha256 内容一致
-sha256sum ABot-v0.2.2.apk
+sha256sum ABot-v0.2.3.apk
 
 # 2) 核对签名证书指纹（需 Android SDK build-tools），应与下面的官方指纹一致
-apksigner verify --print-certs ABot-v0.2.2.apk
+apksigner verify --print-certs ABot-v0.2.3.apk
 ```
 
 官方签名证书 SHA-256 指纹：

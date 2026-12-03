@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
@@ -32,11 +33,28 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val HOME_URL = "https://abot.cc"
         private val HOST = "abot.cc"
+        private const val PULL_TRIGGER_DP = 88
+
+        // 下拉刷新：页面提供 __ABOT_PULL_REFRESH__ 就只重拉数据，否则回退整页 reload
+        private const val PULL_REFRESH_JS =
+            "(function(){try{if(typeof window.__ABOT_PULL_REFRESH__==='function')" +
+            "{window.__ABOT_PULL_REFRESH__();return true}}catch(e){}return false})()"
+
+        // 页面加载完注入一次：监听媒体事件，把 window.__ABOT_AUDIO_PLAYING__ 同步给原生。
+        // 延后一拍再读，保证网页自己的 play/pause 处理器已经更新过该变量。
+        private const val AUDIO_HOOK_JS =
+            "(function(){if(window.__abotAudioHook)return;window.__abotAudioHook=1;" +
+            "function s(){setTimeout(function(){try{ABot.setAudioPlaying(!!window.__ABOT_AUDIO_PLAYING__)}catch(e){}},0)}" +
+            "['play','playing','pause','ended'].forEach(function(t){document.addEventListener(t,s,true)});s()})()"
     }
 
     private lateinit var web: WebView
     private lateinit var refresh: SwipeRefreshLayout
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+
+    // 页面通过 ABot 桥接上报的状态（JS 线程写、UI 线程读）
+    @Volatile private var pullEnabled = true
+    @Volatile private var audioPlaying = false
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -57,7 +75,14 @@ class MainActivity : AppCompatActivity() {
         web = WebView(this)
         web.setBackgroundColor(0xFF0A0A0A.toInt()) // 加载期间不闪白屏，与深色站点一致
         refresh = SwipeRefreshLayout(this).apply {
-            setOnRefreshListener { web.reload() }
+            // 优先让页面"软刷新"（只重拉数据，不丢播放/面板状态）；页面没提供入口才整页重载
+            setOnRefreshListener { triggerRefresh() }
+            // 触发距离 64dp -> 88dp：面板里想回看内容时轻微下滑不会误触
+            setDistanceToTriggerSync((PULL_TRIGGER_DP * resources.displayMetrics.density).toInt())
+            // 页面上报"正在滚动面板 / 正在播放"时不接管下拉手势；页面本身可向上滚时同样不接管
+            setOnChildScrollUpCallback { _, _ ->
+                !pullEnabled || audioPlaying || web.canScrollVertically(-1)
+            }
             // 下拉刷新指示器：金色 + 绿色，呼应站点配色
             setColorSchemeColors(
                 ContextCompat.getColor(this@MainActivity, R.color.abot_gold),
@@ -100,11 +125,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+        // 关掉 WebView 自身的边缘回弹光晕，下拉手势完全交给外层 SwipeRefreshLayout
+        web.overScrollMode = View.OVER_SCROLL_NEVER
 
         web.addJavascriptInterface(AbotBridge(), "ABot")
         web.webViewClient = abotClient
         web.webChromeClient = abotChrome
         web.setDownloadListener(downloadListener)
+    }
+
+    /** 下拉刷新：页面提供 __ABOT_PULL_REFRESH__ 就只重拉数据，否则回退整页 reload */
+    private fun triggerRefresh() {
+        web.evaluateJavascript(PULL_REFRESH_JS) { handled ->
+            if (handled == "true") {
+                // 软刷新没有页面加载事件，转圈在这里收
+                web.postDelayed({ refresh.isRefreshing = false }, 600)
+            } else {
+                web.reload() // 转圈由 onProgressChanged / onPageFinished 收
+            }
+        }
     }
 
     private val abotClient = object : WebViewClient() {
@@ -113,9 +152,20 @@ class MainActivity : AppCompatActivity() {
             return handleExternal(url)
         }
 
+        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            // 整页加载期间页面状态归零，桥接状态同步复位，避免卡在"禁止下拉"
+            pullEnabled = true
+            audioPlaying = false
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
             refresh.isRefreshing = false
+            // 站内页面：监听播客播放状态并同步到原生，播放中一律不接管下拉
+            if (Uri.parse(url).host?.endsWith(HOST) == true) {
+                view.evaluateJavascript(AUDIO_HOOK_JS, null)
+            }
             CookieManager.getInstance().flush()
         }
 
@@ -281,6 +331,18 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun openExternal(url: String) {
             runOnUiThread { handleExternal(Uri.parse(url)) }
+        }
+
+        /** 网页在可滚动面板内按下且面板未到顶时传 false，抬手恢复 true */
+        @JavascriptInterface
+        fun setPullEnabled(enabled: Boolean) {
+            pullEnabled = enabled
+        }
+
+        /** 播客播放状态，播放中原生不接管下拉手势 */
+        @JavascriptInterface
+        fun setAudioPlaying(playing: Boolean) {
+            audioPlaying = playing
         }
     }
 }
