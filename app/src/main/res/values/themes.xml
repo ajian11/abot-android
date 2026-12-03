@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ABot" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/abot_primary</item>
+        <item name="colorPrimaryDark">@color/abot_primary_dark</item>
+        <item name="android:windowBackground">@color/abot_background</item>
+        <item name="android:statusBarColor">@color/abot_primary</item>
+        <item name="android:navigationBarColor">@color/abot_primary</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- 启动页：显示品牌 Logo，避免白屏 -->
+    <style name="Theme.ABot.Splash" parent="Theme.ABot">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>
