@@ -54,7 +54,10 @@ jobs:
           VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)
           APK="ABot-v${VERSION}.apk"
           cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" "$APK"
+          # 额外生成不带版本号的副本，供固定链接 releases/latest/download/ABot-latest.apk 直接下载
+          cp "$APK" ABot-latest.apk
           sha256sum "$APK" > "$APK.sha256"
+          sha256sum ABot-latest.apk > ABot-latest.apk.sha256
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | head -1)
           "$APKSIGNER" verify --print-certs "$APK" | grep -E "SHA-256|Signer" || true
           echo "APK=$APK" >> "$GITHUB_ENV"
