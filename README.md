@@ -2,6 +2,10 @@
 
 将 **https://abot.cc** 封装为原生安卓 App 的 WebView 壳工程。
 
+- 官网：https://abot.cc
+- 下载页：https://abot.cc/download.html （固定最新版直链：`ABot-latest.apk`，见 Releases）
+- 签名包只在 **Releases** 发布，其他渠道均为非官方
+
 ## 功能特性
 
 - WebView 加载 abot.cc，支持 JavaScript / localStorage / Cookie（第三方 Cookie 已放行）
@@ -12,11 +16,13 @@
 - 文件上传：支持 `<input type="file">`（相册 / 文件选择器）
 - 站外链接自动用系统浏览器打开；`tel:` / `mailto:` 等交给系统
 - 网络异常时展示友好的离线提示页
-- 沉浸式状态栏 + 启动屏（品牌蓝底 Logo）
-- 自适应图标（Android 8+）+ 各分辨率传统图标
+- 沉浸式状态栏 + 黑底金色启动屏（与 abot.cc 站点风格一致）
+- 自适应图标（Android 8+）+ 各分辨率传统图标，图标为站点同款终端风 `_`
 - 支持 Deep Link：`https://abot.cc/...` 可从外部直接唤起 App
 
 ## 下载安装
+
+**推荐直接在官网下载页安装：https://abot.cc/download.html** （自动显示最新版本号与 SHA-256）
 
 **唯一官方下载渠道：本仓库的 [Releases](https://github.com/ajian11/abot-android/releases) 页面。** 其他任何渠道提供的安装包均为非官方，请勿安装。
 
@@ -121,6 +127,12 @@ keyPassword=密钥密码
 ```bash
 keytool -list -v -keystore abot-release.jks | grep SHA256
 ```
+
+## 更新记录
+
+| 版本 | 变化 |
+|---|---|
+| v0.2.3 | 下拉刷新改为只重拉数据，不整页重载；面板滚动中、播客播放中不触发；触发距离加到 88dp；Release 额外附带 `ABot-latest.apk`，官网下载页固定直链指向最新版 |
 
 ## 上架注意
 
