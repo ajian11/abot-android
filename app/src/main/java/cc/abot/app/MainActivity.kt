@@ -31,8 +31,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        const val HOME_URL = "https://abot.cc"
-        private val HOST = "abot.cc"
+        const val HOME_URL = "https://app.abot.cc"
+        private val HOST = "abot.cc" // abot.cc 及其子域（app.abot.cc）都视为站内
         private const val PULL_TRIGGER_DP = 88
 
         // 下拉刷新：页面提供 __ABOT_PULL_REFRESH__ 就只重拉数据，否则回退整页 reload

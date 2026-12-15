@@ -29,12 +29,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 支持从浏览器等处打开 abot.cc 链接 -->
+            <!-- 支持从浏览器等处打开 abot.cc / app.abot.cc 链接 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="abot.cc" />
+                <data android:scheme="https" />
+                <data android:host="abot.cc" />
+                <data android:host="app.abot.cc" />
             </intent-filter>
         </activity>
     </application>
