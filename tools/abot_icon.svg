@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- ABot 图标源文件：原始方案 6「AB / ot_ 蓝棱镜胶囊」，由 tools/make_app_icon.py 生成安卓各密度资源 -->
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#D5DAE3"/>
+      <stop offset="1" stop-color="#8F96A6"/>
+    </linearGradient>
+    <linearGradient id="emerald" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#78F7AC"/>
+      <stop offset=".5" stop-color="#22C55E"/>
+      <stop offset="1" stop-color="#078A42"/>
+    </linearGradient>
+    <linearGradient id="bluePrism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7DD3FC"/>
+      <stop offset=".45" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <symbol id="abot" viewBox="0 0 512 512">
+    <path d="M116 236 L179 96 L242 236" fill="none" stroke="url(#silver)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M138 190 H220" fill="none" stroke="url(#silver)" stroke-width="36" stroke-linecap="round"/>
+    <path d="M306 96 V236" fill="none" stroke="url(#silver)" stroke-width="44" stroke-linecap="round"/>
+    <path d="M306 96 H350 C388 96 388 164 350 164 H306" fill="none" stroke="url(#silver)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M306 164 H358 C400 164 400 236 358 236 H306" fill="none" stroke="url(#silver)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="76" y="286" width="382" height="140" rx="70" fill="url(#bluePrism)" opacity=".18" stroke="url(#bluePrism)" stroke-width="6"/>
+    <circle cx="138" cy="356" r="40" fill="none" stroke="url(#silver)" stroke-width="38"/>
+    <path d="M252 296 V396 Q252 414 272 414 H310" fill="none" stroke="url(#silver)" stroke-width="38" stroke-linecap="round"/>
+    <path d="M224 338 H302" fill="none" stroke="url(#silver)" stroke-width="32" stroke-linecap="round"/>
+    <rect x="340" y="378" width="86" height="42" rx="21" fill="url(#emerald)" filter="url(#glowGreen)"/>
+    <rect x="354" y="384" width="58" height="10" rx="5" fill="url(#gloss)" opacity=".72"/>
+  </symbol>
+</svg>

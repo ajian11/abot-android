@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动页背景：黑底 + 居中金色 ASCII "A"，与 abot.cc 站点风格一致 -->
+<!-- 启动页背景：黑底 + 居中 App 图标前景（银白 AB / ot_ 蓝棱镜胶囊） -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/abot_dark" />
     <item

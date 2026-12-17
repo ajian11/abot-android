@@ -17,7 +17,7 @@
 - 站外链接自动用系统浏览器打开；`tel:` / `mailto:` 等交给系统
 - 网络异常时展示友好的离线提示页
 - 沉浸式状态栏 + 黑底金色启动屏（与 abot.cc 站点风格一致）
-- 自适应图标（Android 8+）+ 各分辨率传统图标，图标为站点同款终端风 `_`
+- 自适应图标（Android 8+）+ 各分辨率传统图标：银白 AB / ot_、电光蓝胶囊、翡翠绿光标（源文件 `tools/abot_icon.svg`，运行 `python3 tools/make_app_icon.py` 重新生成）
 - 支持 Deep Link：`https://abot.cc/...` 与 `https://app.abot.cc/...` 可从外部直接唤起 App
 
 ## 下载安装
@@ -30,17 +30,17 @@
 
 | 文件 | 说明 |
 |---|---|
-| `ABot-v0.2.4.apk` | 正式签名安装包，Android 7.0+ |
-| `ABot-v0.2.4.apk.sha256` | 文件 SHA-256 校验值 |
+| `ABot-v0.2.5.apk` | 正式签名安装包，Android 7.0+ |
+| `ABot-v0.2.5.apk.sha256` | 文件 SHA-256 校验值 |
 
 ### 校验安装包未被篡改
 
 ```bash
 # 1) 计算哈希，与 Release 页公布的 .sha256 内容一致
-sha256sum ABot-v0.2.4.apk
+sha256sum ABot-v0.2.5.apk
 
 # 2) 核对签名证书指纹（需 Android SDK build-tools），应与下面的官方指纹一致
-apksigner verify --print-certs ABot-v0.2.4.apk
+apksigner verify --print-certs ABot-v0.2.5.apk
 ```
 
 官方签名证书 SHA-256 指纹：
@@ -70,7 +70,7 @@ apksigner verify --print-certs ABot-v0.2.4.apk
 5. **发布新版本**：打一个 `v` 开头的标签（如 `v0.2.3`）并推送，Actions 会自动编译并创建 GitHub Release、附上 APK 与校验文件
 
 ```bash
-git tag -a v0.2.4 -m "ABot v0.2.4" && git push origin v0.2.4
+git tag -a v0.2.5 -m "ABot v0.2.5" && git push origin v0.2.5
 ```
 
 注意 Actions 产物需登录 GitHub 才能下载且 90 天后过期，**对外分发请始终使用 Releases 页面的链接**。也可在 Actions 页点击 **Run workflow** 手动触发。
@@ -132,6 +132,7 @@ keytool -list -v -keystore abot-release.jks | grep SHA256
 
 | 版本 | 变化 |
 |---|---|
+| v0.2.5 | 更换 App 图标为「AB / ot_ 蓝棱镜胶囊」：银白字样 + 电光蓝胶囊 + 翡翠绿光标，含自适应、Android 7 传统、Android 13 主题图标三套 |
 | v0.2.4 | 启动页改为直达 `app.abot.cc` 应用页（原先打开的是 abot.cc 官网首页）；Deep Link 同时支持 `app.abot.cc` 链接 |
 | v0.2.3 | 下拉刷新改为只重拉数据，不整页重载；面板滚动中、播客播放中不触发；触发距离加到 88dp；Release 额外附带 `ABot-latest.apk`，官网下载页固定直链指向最新版 |
 
@@ -148,5 +149,5 @@ keytool -list -v -keystore abot-release.jks | grep SHA256
 | 修改 App 名称 | `res/values/strings.xml` → `app_name` |
 | 修改包名 | `app/build.gradle.kts` → `applicationId`，并同步目录结构 |
 | 修改主题色 | `res/values/colors.xml` → `abot_primary` |
-| 修改图标 | `res/drawable/ic_launcher_foreground.xml` 及各 `mipmap-*` |
+| 修改图标 | 编辑 `tools/abot_icon.svg`，运行 `python3 tools/make_app_icon.py` 重新生成全部图标资源 |
 | 版本号 | `app/build.gradle.kts` → `versionCode` / `versionName` |
