@@ -3,11 +3,11 @@
 
 输入：tools/abot_icon.svg（512x512 画布，透明底，内含 <symbol id="abot">）
 输出：
-  app/src/main/res/drawable/ic_launcher_foreground.xml   自适应图标前景（矢量，源画布映射到 88/108，内容落在 66dp 安全区内）
-  app/src/main/res/drawable/ic_launcher_monochrome.xml   Android 13+ 主题图标（单色）
-  app/src/main/res/drawable/ic_launcher_background.xml   自适应图标背景（石墨渐变）
+  app/src/main/res/drawable/ic_launcher_monochrome.xml   Android 13+ 主题图标（单色矢量）
+  app/src/main/res/mipmap-{mdpi..xxxhdpi}/ic_launcher_foreground.png   自适应图标前景（透明底 108dp，内容落在 66dp 安全区内）
+  app/src/main/res/mipmap-{mdpi..xxxhdpi}/ic_launcher_background.png   自适应图标背景（石墨渐变 108dp）
   app/src/main/res/mipmap-{mdpi..xxxhdpi}/ic_launcher.png / ic_launcher_round.png  Android 7.x 老桌面图标
-  download/icon-preview.png                              预览图
+  build/icon-preview.png                              预览图
 
 用法：python3 tools/make_app_icon.py
 """
@@ -172,28 +172,12 @@ def main():
             stops.append((a["stop-color"], float(a.get("offset", 0)), float(a.get("stop-opacity", 1))))
         gradients[m.group(1)] = stops
 
-    # ---- 矢量资源 ----
-    (RES / "drawable/ic_launcher_foreground.xml").write_text(
-        vector_header("<!-- ABot 图标前景：银白 AB / ot_ + 电光蓝胶囊 + 翡翠绿光标；底色由 adaptive background 提供 -->")
-        + paths_xml(body, gradients, False) + FOOTER, encoding="utf-8")
+    # ---- 矢量资源（仅主题图标用矢量；前景/背景用位图，兼容不渲染矢量渐变的桌面）----
     (RES / "drawable/ic_launcher_monochrome.xml").write_text(
         vector_header("<!-- ABot 主题图标（Android 13+ 单色）：与前景同构图，纯 alpha -->")
         + paths_xml(body, gradients, True) + FOOTER, encoding="utf-8")
-    items = "".join(f'                <item android:offset="{o}" android:color="{c}" />\n' for c, o in BG_STOPS)
-    (RES / "drawable/ic_launcher_background.xml").write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!-- 自适应图标背景：石墨渐变（左上亮、右下暗） -->\n"
-        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
-        '    xmlns:aapt="http://schemas.android.com/aapt"\n'
-        '    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n'
-        '    <path android:pathData="M0 0 H108 V108 H0 Z">\n'
-        '        <aapt:attr name="android:fillColor">\n'
-        '            <gradient android:type="linear" android:startX="18" android:startY="0" android:endX="90" android:endY="108">\n'
-        + items +
-        '            </gradient>\n'
-        '        </aapt:attr>\n'
-        '    </path>\n'
-        '</vector>\n', encoding="utf-8")
+    for stale in ("drawable/ic_launcher_foreground.xml", "drawable/ic_launcher_background.xml"):
+        (RES / stale).unlink(missing_ok=True)
 
     # ---- 位图（发光用 PIL 高斯模糊模拟 feGaussianBlur）----
     def render(fragment: str, size: int) -> Image.Image:
@@ -209,6 +193,14 @@ def main():
 
     for dpi, k in DENSITIES.items():
         d = RES / f"mipmap-{dpi}"
+        # 自适应图标（Android 8+）：前景透明底 108dp，背景石墨渐变 108dp
+        fg_size = round(108 * k)
+        fg = Image.new("RGBA", (fg_size, fg_size), (0, 0, 0, 0))
+        fg.alpha_composite(icon.resize((round(fg_size * ICON_IN_FG),) * 2, Image.LANCZOS),
+                           ((fg_size - round(fg_size * ICON_IN_FG)) // 2,) * 2)
+        fg.save(d / "ic_launcher_foreground.png")
+        gradient_bg(fg_size, 0).save(d / "ic_launcher_background.png")  # 整张矩形，形状由桌面遮罩决定
+        # 传统图标（Android 7.x）
         size = round(48 * k)
         place(gradient_bg(size, size * 0.2), icon).save(d / "ic_launcher.png")
         place(gradient_bg(size, size / 2), icon).save(d / "ic_launcher_round.png")
