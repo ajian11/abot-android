@@ -13,8 +13,8 @@ android {
         applicationId = "cc.abot.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 27
-        versionName = "0.2.7"
+        versionCode = 28
+        versionName = "0.2.8"
     }
 
     buildFeatures {
@@ -64,5 +64,4 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.1")
     implementation("androidx.webkit:webkit:1.11.0")
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
 }

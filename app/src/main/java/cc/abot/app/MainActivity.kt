@@ -20,57 +20,21 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         const val HOME_URL = "https://app.abot.cc"
         private val HOST = "abot.cc" // abot.cc 及其子域（app.abot.cc）都视为站内
-        private const val PULL_TRIGGER_DP = 88
-
-        // 下拉刷新：页面提供 __ABOT_PULL_REFRESH__ 就只重拉数据，否则回退整页 reload
-        private const val PULL_REFRESH_JS =
-            "(function(){try{if(typeof window.__ABOT_PULL_REFRESH__==='function')" +
-            "{window.__ABOT_PULL_REFRESH__();return true}}catch(e){}return false})()"
-
-        // 页面加载完注入一次：监听底部 Tab 切换，只有「首页」激活时才允许原生下拉刷新。
-        // 站点是页内 Tab（地址不变），只能看 DOM：.m-tab.is-active[data-tab]；没有 Tab 栏的页面按地址判断（仅根路径算首页）。
-        private const val PULL_SCOPE_JS =
-            "(function(){if(window.__abotPullScope)return;window.__abotPullScope=1;" +
-            "function report(){var b=document.querySelector('.m-tab.is-active[data-tab]')" +
-            "||document.querySelector('[data-tab].is-active');" +
-            "var a=b?b.getAttribute('data-tab')==='home':/^\\/(index\\.html)?$/.test(location.pathname);" +
-            "try{ABot.setPullAllowed(a)}catch(e){}}" +
-            // 不做防抖：站点会让观察者回调里起的定时器不触发（实测），直接同步查询，开销只是一次 querySelector
-            "report();" +
-            "new MutationObserver(report).observe(document.body||document.documentElement," +
-            "{subtree:true,attributes:true,attributeFilter:['class'],childList:true})})()"
-
-        // 页面加载完注入一次：监听媒体事件，把 window.__ABOT_AUDIO_PLAYING__ 同步给原生。
-        // 延后一拍再读，保证网页自己的 play/pause 处理器已经更新过该变量。
-        private const val AUDIO_HOOK_JS =
-            "(function(){if(window.__abotAudioHook)return;window.__abotAudioHook=1;" +
-            "function s(){setTimeout(function(){try{ABot.setAudioPlaying(!!window.__ABOT_AUDIO_PLAYING__)}catch(e){}},0)}" +
-            "['play','playing','pause','ended'].forEach(function(t){document.addEventListener(t,s,true)});s()})()"
     }
 
     private lateinit var web: WebView
-    private lateinit var refresh: SwipeRefreshLayout
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-
-    // 页面通过 ABot 桥接上报的状态（JS 线程写、UI 线程读）
-    // pullAllowed：页面级——当前显示的是否允许下拉的视图（只有站点首页 Tab 为 true），默认 false
-    // pullEnabled：手势级——网页在可滚动面板内按下且面板未到顶时传 false，抬手恢复 true
-    @Volatile private var pullAllowed = false
-    @Volatile private var pullEnabled = true
-    @Volatile private var audioPlaying = false
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -88,30 +52,10 @@ class MainActivity : AppCompatActivity() {
         window.statusBarColor = ContextCompat.getColor(this, R.color.abot_dark)
         window.navigationBarColor = ContextCompat.getColor(this, R.color.abot_dark)
 
+        // 不做下拉刷新：站点各页面都有内部滚动面板，下拉手势容易误触刷新，已整体移除 SwipeRefreshLayout
         web = WebView(this)
         web.setBackgroundColor(0xFF0A0A0A.toInt()) // 加载期间不闪白屏，与深色站点一致
-        refresh = SwipeRefreshLayout(this).apply {
-            // 优先让页面"软刷新"（只重拉数据，不丢播放/面板状态）；页面没提供入口才整页重载
-            setOnRefreshListener { triggerRefresh() }
-            // 触发距离 64dp -> 88dp：面板里想回看内容时轻微下滑不会误触
-            setDistanceToTriggerSync((PULL_TRIGGER_DP * resources.displayMetrics.density).toInt())
-            // 只有站点首页 Tab 允许下拉；页面上报"正在滚动面板 / 正在播放"时不接管；页面本身可向上滚时同样不接管
-            setOnChildScrollUpCallback { _, _ ->
-                !pullAllowed || !pullEnabled || audioPlaying || web.canScrollVertically(-1)
-            }
-            // 下拉刷新指示器：金色 + 绿色，呼应站点配色
-            setColorSchemeColors(
-                ContextCompat.getColor(this@MainActivity, R.color.abot_gold),
-                ContextCompat.getColor(this@MainActivity, R.color.abot_green),
-            )
-        }
-        refresh.addView(
-            web, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        )
-        setContentView(refresh)
+        setContentView(web)
 
         initWebView()
         onBackPressedDispatcher.addCallback(this, backCallback)
@@ -141,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        // 关掉 WebView 自身的边缘回弹光晕，下拉手势完全交给外层 SwipeRefreshLayout
+        // 关掉 WebView 自身的边缘回弹光晕
         web.overScrollMode = View.OVER_SCROLL_NEVER
 
         web.addJavascriptInterface(AbotBridge(), "ABot")
@@ -150,40 +94,14 @@ class MainActivity : AppCompatActivity() {
         web.setDownloadListener(downloadListener)
     }
 
-    /** 下拉刷新：页面提供 __ABOT_PULL_REFRESH__ 就只重拉数据，否则回退整页 reload */
-    private fun triggerRefresh() {
-        web.evaluateJavascript(PULL_REFRESH_JS) { handled ->
-            if (handled == "true") {
-                // 软刷新没有页面加载事件，转圈在这里收
-                web.postDelayed({ refresh.isRefreshing = false }, 600)
-            } else {
-                web.reload() // 转圈由 onProgressChanged / onPageFinished 收
-            }
-        }
-    }
-
     private val abotClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
             return handleExternal(url)
         }
 
-        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            super.onPageStarted(view, url, favicon)
-            // 整页加载期间页面状态归零，桥接状态同步复位；首页 Tab 是否激活要等页面加载完才知道，先禁止
-            pullAllowed = false
-            pullEnabled = true
-            audioPlaying = false
-        }
-
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
-            refresh.isRefreshing = false
-            // 站内页面：监听 Tab 切换（只有首页允许下拉）与播客播放状态并同步到原生
-            if (Uri.parse(url).host?.endsWith(HOST) == true) {
-                view.evaluateJavascript(PULL_SCOPE_JS, null)
-                view.evaluateJavascript(AUDIO_HOOK_JS, null)
-            }
             CookieManager.getInstance().flush()
         }
 
@@ -192,7 +110,6 @@ class MainActivity : AppCompatActivity() {
         ) {
             super.onReceivedError(view, request, error)
             if (request.isForMainFrame) {
-                refresh.isRefreshing = false
                 showOfflinePage()
             }
         }
@@ -202,17 +119,12 @@ class MainActivity : AppCompatActivity() {
         ) {
             super.onReceivedHttpError(view, request, errorResponse)
             if (request.isForMainFrame && errorResponse.statusCode >= 500) {
-                refresh.isRefreshing = false
                 showOfflinePage()
             }
         }
     }
 
     private val abotChrome = object : WebChromeClient() {
-        override fun onProgressChanged(view: WebView, newProgress: Int) {
-            if (newProgress == 100) refresh.isRefreshing = false
-        }
-
         override fun onShowFileChooser(
             webView: WebView,
             filePathCallback: ValueCallback<Array<Uri>>,
@@ -351,22 +263,15 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { handleExternal(Uri.parse(url)) }
         }
 
-        /** 页面级开关：当前显示的视图是否允许下拉刷新（只有站点首页 Tab 为 true），默认 false */
+        // 以下三个方法仅为兼容站点现有调用而保留（站点会调 setPullEnabled / setPullAllowed / setAudioPlaying），
+        // App 已整体移除下拉刷新，调用后不做任何事。
         @JavascriptInterface
-        fun setPullAllowed(allowed: Boolean) {
-            pullAllowed = allowed
-        }
+        fun setPullAllowed(allowed: Boolean) {}
 
-        /** 手势级开关：网页在可滚动面板内按下且面板未到顶时传 false，抬手恢复 true */
         @JavascriptInterface
-        fun setPullEnabled(enabled: Boolean) {
-            pullEnabled = enabled
-        }
+        fun setPullEnabled(enabled: Boolean) {}
 
-        /** 播客播放状态，播放中原生不接管下拉手势 */
         @JavascriptInterface
-        fun setAudioPlaying(playing: Boolean) {
-            audioPlaying = playing
-        }
+        fun setAudioPlaying(playing: Boolean) {}
     }
 }
