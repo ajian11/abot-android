@@ -10,8 +10,8 @@
 
 - WebView 加载 app.abot.cc（启动直达应用，不再经过官网首页），支持 JavaScript / localStorage / Cookie（第三方 Cookie 已放行）
 - 系统返回键：网页内后退，退无可退才退出
-- 下拉刷新（SwipeRefreshLayout）：主界面下拉只重拉数据、不整页重载（页面提供 `window.__ABOT_PULL_REFRESH__` 时调用它，否则回退 `reload()`）；需拉过 88dp 才触发；面板滚动中（网页调 `ABot.setPullEnabled(false)`）、播客播放中不触发
-- JS Bridge：网页可通过 `window.ABot.getAppVersion()`、`window.ABot.openExternal(url)`、`window.ABot.setPullEnabled(bool)`、`window.ABot.setAudioPlaying(bool)` 调用原生能力
+- 下拉刷新（SwipeRefreshLayout）：**只在站点「首页」Tab 开放**（原生监听底部 Tab 的激活状态，报告/播客/关于以及登录页等没有 Tab 栏的页面都不触发）；首页下拉只重拉数据、不整页重载（页面提供 `window.__ABOT_PULL_REFRESH__` 时调用它，否则回退 `reload()`）；需拉过 88dp 才触发；面板滚动中（网页调 `ABot.setPullEnabled(false)`）、播客播放中不触发
+- JS Bridge：网页可通过 `window.ABot.getAppVersion()`、`window.ABot.openExternal(url)`、`window.ABot.setPullAllowed(bool)`（页面级：当前视图是否允许下拉）、`window.ABot.setPullEnabled(bool)`（手势级）、`window.ABot.setAudioPlaying(bool)` 调用原生能力
 - 文件下载：调用系统 DownloadManager，保存到「下载」目录
 - 文件上传：支持 `<input type="file">`（相册 / 文件选择器）
 - 站外链接自动用系统浏览器打开；`tel:` / `mailto:` 等交给系统
@@ -30,17 +30,17 @@
 
 | 文件 | 说明 |
 |---|---|
-| `ABot-v0.2.6.apk` | 正式签名安装包，Android 7.0+ |
-| `ABot-v0.2.6.apk.sha256` | 文件 SHA-256 校验值 |
+| `ABot-v0.2.7.apk` | 正式签名安装包，Android 7.0+ |
+| `ABot-v0.2.7.apk.sha256` | 文件 SHA-256 校验值 |
 
 ### 校验安装包未被篡改
 
 ```bash
 # 1) 计算哈希，与 Release 页公布的 .sha256 内容一致
-sha256sum ABot-v0.2.6.apk
+sha256sum ABot-v0.2.7.apk
 
 # 2) 核对签名证书指纹（需 Android SDK build-tools），应与下面的官方指纹一致
-apksigner verify --print-certs ABot-v0.2.6.apk
+apksigner verify --print-certs ABot-v0.2.7.apk
 ```
 
 官方签名证书 SHA-256 指纹：
@@ -67,10 +67,10 @@ apksigner verify --print-certs ABot-v0.2.6.apk
 2. 把本目录所有文件（含 `.github` 隐藏目录）上传到仓库并提交到 `main` 分支
 3. 按下文「配置签名」把签名密钥存入仓库 **Settings → Secrets and variables → Actions**
 4. 推送到 `main` 后 Actions 自动运行「Build APK」（约 3–8 分钟），在该次运行页面底部 **Artifacts** 下载 **ABot-release**，解压得到 `ABot-v<版本号>.apk` 与 `.sha256`
-5. **发布新版本**：打一个 `v` 开头的标签（如 `v0.2.6`）并推送，Actions 会自动编译并创建 GitHub Release、附上 APK 与校验文件
+5. **发布新版本**：打一个 `v` 开头的标签（如 `v0.2.7`）并推送，Actions 会自动编译并创建 GitHub Release、附上 APK 与校验文件
 
 ```bash
-git tag -a v0.2.6 -m "ABot v0.2.6" && git push origin v0.2.6
+git tag -a v0.2.7 -m "ABot v0.2.7" && git push origin v0.2.7
 ```
 
 注意 Actions 产物需登录 GitHub 才能下载且 90 天后过期，**对外分发请始终使用 Releases 页面的链接**。也可在 Actions 页点击 **Run workflow** 手动触发。
@@ -132,6 +132,7 @@ keytool -list -v -keystore abot-release.jks | grep SHA256
 
 | 版本 | 变化 |
 |---|---|
+| v0.2.7 | 下拉刷新只在站点「首页」Tab 开放；报告/播客/关于等其他页面下滑不再触发刷新 |
 | v0.2.6 | 修复部分桌面图标显示为全黑：自适应图标前景/背景由矢量渐变改为位图 |
 | v0.2.5 | 更换 App 图标为「AB / ot_ 蓝棱镜胶囊」：银白字样 + 电光蓝胶囊 + 翡翠绿光标，含自适应、Android 7 传统、Android 13 主题图标三套 |
 | v0.2.4 | 启动页改为直达 `app.abot.cc` 应用页（原先打开的是 abot.cc 官网首页）；Deep Link 同时支持 `app.abot.cc` 链接 |

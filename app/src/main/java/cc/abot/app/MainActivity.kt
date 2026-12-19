@@ -40,6 +40,19 @@ class MainActivity : AppCompatActivity() {
             "(function(){try{if(typeof window.__ABOT_PULL_REFRESH__==='function')" +
             "{window.__ABOT_PULL_REFRESH__();return true}}catch(e){}return false})()"
 
+        // 页面加载完注入一次：监听底部 Tab 切换，只有「首页」激活时才允许原生下拉刷新。
+        // 站点是页内 Tab（地址不变），只能看 DOM：.m-tab.is-active[data-tab]；没有 Tab 栏的页面按地址判断（仅根路径算首页）。
+        private const val PULL_SCOPE_JS =
+            "(function(){if(window.__abotPullScope)return;window.__abotPullScope=1;" +
+            "function report(){var b=document.querySelector('.m-tab.is-active[data-tab]')" +
+            "||document.querySelector('[data-tab].is-active');" +
+            "var a=b?b.getAttribute('data-tab')==='home':/^\\/(index\\.html)?$/.test(location.pathname);" +
+            "try{ABot.setPullAllowed(a)}catch(e){}}" +
+            // 不做防抖：站点会让观察者回调里起的定时器不触发（实测），直接同步查询，开销只是一次 querySelector
+            "report();" +
+            "new MutationObserver(report).observe(document.body||document.documentElement," +
+            "{subtree:true,attributes:true,attributeFilter:['class'],childList:true})})()"
+
         // 页面加载完注入一次：监听媒体事件，把 window.__ABOT_AUDIO_PLAYING__ 同步给原生。
         // 延后一拍再读，保证网页自己的 play/pause 处理器已经更新过该变量。
         private const val AUDIO_HOOK_JS =
@@ -53,6 +66,9 @@ class MainActivity : AppCompatActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     // 页面通过 ABot 桥接上报的状态（JS 线程写、UI 线程读）
+    // pullAllowed：页面级——当前显示的是否允许下拉的视图（只有站点首页 Tab 为 true），默认 false
+    // pullEnabled：手势级——网页在可滚动面板内按下且面板未到顶时传 false，抬手恢复 true
+    @Volatile private var pullAllowed = false
     @Volatile private var pullEnabled = true
     @Volatile private var audioPlaying = false
 
@@ -79,9 +95,9 @@ class MainActivity : AppCompatActivity() {
             setOnRefreshListener { triggerRefresh() }
             // 触发距离 64dp -> 88dp：面板里想回看内容时轻微下滑不会误触
             setDistanceToTriggerSync((PULL_TRIGGER_DP * resources.displayMetrics.density).toInt())
-            // 页面上报"正在滚动面板 / 正在播放"时不接管下拉手势；页面本身可向上滚时同样不接管
+            // 只有站点首页 Tab 允许下拉；页面上报"正在滚动面板 / 正在播放"时不接管；页面本身可向上滚时同样不接管
             setOnChildScrollUpCallback { _, _ ->
-                !pullEnabled || audioPlaying || web.canScrollVertically(-1)
+                !pullAllowed || !pullEnabled || audioPlaying || web.canScrollVertically(-1)
             }
             // 下拉刷新指示器：金色 + 绿色，呼应站点配色
             setColorSchemeColors(
@@ -154,7 +170,8 @@ class MainActivity : AppCompatActivity() {
 
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             super.onPageStarted(view, url, favicon)
-            // 整页加载期间页面状态归零，桥接状态同步复位，避免卡在"禁止下拉"
+            // 整页加载期间页面状态归零，桥接状态同步复位；首页 Tab 是否激活要等页面加载完才知道，先禁止
+            pullAllowed = false
             pullEnabled = true
             audioPlaying = false
         }
@@ -162,8 +179,9 @@ class MainActivity : AppCompatActivity() {
         override fun onPageFinished(view: WebView, url: String) {
             super.onPageFinished(view, url)
             refresh.isRefreshing = false
-            // 站内页面：监听播客播放状态并同步到原生，播放中一律不接管下拉
+            // 站内页面：监听 Tab 切换（只有首页允许下拉）与播客播放状态并同步到原生
             if (Uri.parse(url).host?.endsWith(HOST) == true) {
+                view.evaluateJavascript(PULL_SCOPE_JS, null)
                 view.evaluateJavascript(AUDIO_HOOK_JS, null)
             }
             CookieManager.getInstance().flush()
@@ -333,7 +351,13 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread { handleExternal(Uri.parse(url)) }
         }
 
-        /** 网页在可滚动面板内按下且面板未到顶时传 false，抬手恢复 true */
+        /** 页面级开关：当前显示的视图是否允许下拉刷新（只有站点首页 Tab 为 true），默认 false */
+        @JavascriptInterface
+        fun setPullAllowed(allowed: Boolean) {
+            pullAllowed = allowed
+        }
+
+        /** 手势级开关：网页在可滚动面板内按下且面板未到顶时传 false，抬手恢复 true */
         @JavascriptInterface
         fun setPullEnabled(enabled: Boolean) {
             pullEnabled = enabled
